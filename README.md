@@ -43,23 +43,22 @@ Capacity utilization is not physical density in vehicles per kilometre. The
 illustrative status bands are Low (<50%), Moderate (50%–<75%), High (75%–<90%)
 and Severe (≥90%).
 
-## Pages
+## Four-member walkthrough
 
-- **Home** introduces the four mathematical ideas and shows the calculated
-  network, road flows and a worked intersection equation.
-- **Traffic Simulator** offers Normal, Peak Hour and Heavy Traffic presets;
-  users can edit four known arrivals, route shares and road capacities.
-- **Vector Explorer** displays the external-arrival, intersection-flow and
-  road-flow vectors with the values tied to the current inputs.
-- **Matrix Explorer** displays the routing matrix and heatmap, demonstrates
-  `A + P = I` and `P × x`, and presents a calculated roads-by-scenario flow
-  matrix.
-- **Linear Equation Solver** constructs each conservation equation and shows
-  the coefficient and augmented matrices. It distinguishes inconsistent and
-  underdetermined systems.
-- **Gaussian Elimination** provides previous/next/reset controls, highlights
-  the rows involved in each operation and connects the final solution to the
-  road visualization.
+- **Start here** introduces the project and the order of the four sections.
+- **Part 1 · Member 1 — Traffic Data & Vector Representation** combines the
+  editable traffic simulator with a vector view of arrivals, intersection
+  flows and road flows. The two views are kept in separate tabs.
+- **Part 2 · Member 2 — Matrix Representation** shows the routing matrix and
+  heatmap, demonstrates `A + P = I` and `P × x`, and presents a calculated
+  roads-by-scenario matrix with its dimensions.
+- **Part 3 · Member 3 — System of Linear Equations** constructs each
+  conservation equation and shows the coefficient and augmented matrices. It
+  distinguishes inconsistent and underdetermined systems.
+- **Part 4 · Member 4 — Gaussian Elimination & Results** provides
+  previous/next/reset controls, highlights the rows involved in each
+  operation, and reports calculated road flows, capacity utilization and
+  congestion.
 
 The three scenario presets are illustrative:
 

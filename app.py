@@ -24,12 +24,19 @@ from ui_styles import apply_styles
 
 
 NAV_ITEMS = {
-    "🏙️  Home": "Home",
-    "🚦  Traffic Simulator": "Traffic Simulator",
-    "↗️  Vector Explorer": "Vector Explorer",
-    "▦  Matrix Explorer": "Matrix Explorer",
-    "＝  Linear Equation Solver": "Linear Equation Solver",
-    "⇌  Gaussian Elimination": "Gaussian Elimination",
+    "🏙️  Start here": "Home",
+    "🚦  Part 1 · Data & vectors": "Member 1",
+    "▦  Part 2 · Matrices": "Member 2",
+    "＝  Part 3 · Equations": "Member 3",
+    "⇌  Part 4 · Gaussian & results": "Member 4",
+}
+LEGACY_NAVIGATION = {
+    "🏙️  Home": "🏙️  Start here",
+    "🚦  Traffic Simulator": "🚦  Part 1 · Data & vectors",
+    "↗️  Vector Explorer": "🚦  Part 1 · Data & vectors",
+    "▦  Matrix Explorer": "▦  Part 2 · Matrices",
+    "＝  Linear Equation Solver": "＝  Part 3 · Equations",
+    "⇌  Gaussian Elimination": "⇌  Part 4 · Gaussian & results",
 }
 STATUS_COLORS = {
     "Low": "#35C895",
@@ -51,7 +58,12 @@ TOLERANCE = 1e-8
 
 def _initialise_state() -> None:
     st.session_state.setdefault("traffic_scenario", "Normal")
-    st.session_state.setdefault("navigation", "🏙️  Home")
+    st.session_state.setdefault("navigation", "🏙️  Start here")
+    navigation = st.session_state["navigation"]
+    if navigation not in NAV_ITEMS:
+        st.session_state["navigation"] = LEGACY_NAVIGATION.get(
+            navigation, "🏙️  Start here"
+        )
     arrivals, _ = scenario_inputs(st.session_state["traffic_scenario"])
     for index, name in enumerate(INTERSECTIONS):
         st.session_state.setdefault(f"arrival_{name}", float(arrivals[index]))
@@ -505,13 +517,13 @@ def _render_home(
         "calculated status" if congested is not None else None,
     )
 
-    _section_header("LEARN THE MODEL", "Four Linear Algebra ideas")
+    _section_header("PROJECT WORKFLOW", "Four member sections · follow in order")
     concept_columns = st.columns(4)
     concepts = (
-        ("↗", "Vectors", "A small ordered list stores the vehicle flow at A, B, C and D."),
-        ("▦", "Matrices", "A routing matrix records which share moves from each origin to each destination."),
-        ("＝", "Linear equations", "Conservation links every unknown intersection flow to known arrivals."),
-        ("⇌", "Gaussian Elimination", "Real row operations reduce the augmented traffic system to a solvable form."),
+        ("↗", "Member 1 · Data & vectors", "Enter arrivals and see the traffic values as ordered vectors."),
+        ("▦", "Member 2 · Matrices", "Organize traffic by road and period in matrices and heatmaps."),
+        ("＝", "Member 3 · Equations", "Build conservation equations and their coefficient matrices."),
+        ("⇌", "Member 4 · Gaussian", "Follow row operations, solve flows, and inspect capacity use."),
     )
     for column, concept in zip(concept_columns, concepts):
         with column:
@@ -521,7 +533,7 @@ def _render_home(
     if results is None or solution is None:
         st.warning(
             "This scenario does not have one unique traffic solution. Review the equations "
-            "on the Linear Equation Solver page before interpreting road-flow charts."
+            "in Part 3 · Member 3 before interpreting road-flow charts."
         )
     else:
         network_column, chart_column = st.columns([1.05, 0.95], gap="large")
@@ -569,14 +581,14 @@ def _render_home(
                 st.caption("Use the solver page to inspect the current system's rank and consistency.")
     with action_column:
         with st.container(border=True):
-            st.markdown("#### Ready to simulate?")
-            st.write("Change a scenario, enter road counts, and watch every result recalculate.")
+            st.markdown("#### Start the project walkthrough")
+            st.write("Begin with Member 1, then follow the four sections in order.")
             st.button(
-                "Start simulation  →",
+                "Start Part 1 · Member 1  →",
                 type="primary",
                 width="stretch",
                 on_click=_go_to,
-                args=("Traffic Simulator",),
+                args=("Member 1",),
             )
 
 
@@ -586,13 +598,15 @@ def _render_simulator(
     solution: np.ndarray | None,
     results: pd.DataFrame | None,
     input_error: str | None = None,
+    include_header: bool = True,
 ) -> None:
-    _page_header(
-        "LIVE MODEL · ILLUSTRATIVE INPUTS",
-        "Traffic Simulator",
-        "Choose a teaching scenario, edit the external arrivals and road capacities, "
-        "then inspect the recalculated network.",
-    )
+    if include_header:
+        _page_header(
+            "LIVE MODEL · ILLUSTRATIVE INPUTS",
+            "Traffic Simulator",
+            "Choose a teaching scenario, edit the external arrivals and road capacities, "
+            "then inspect the recalculated network.",
+        )
     scenario = st.selectbox(
         "Traffic scenario",
         SCENARIO_NAMES,
@@ -694,12 +708,14 @@ def _render_vector_explorer(
     arrivals: np.ndarray,
     solution: np.ndarray | None,
     results: pd.DataFrame | None,
+    include_header: bool = True,
 ) -> None:
-    _page_header(
-        "CONCEPT 01 · ORDERED VALUES",
-        "Vector Explorer",
-        "A vector is an ordered list. Here, each position belongs to one named intersection or directed road.",
-    )
+    if include_header:
+        _page_header(
+            "CONCEPT 01 · ORDERED VALUES",
+            "Vector Explorer",
+            "A vector is an ordered list. Here, each position belongs to one named intersection or directed road.",
+        )
     st.markdown(
         '<div class="math-callout"><strong>Why vectors?</strong> '
         "They keep related vehicle rates in a fixed order so matrix equations can operate on them.</div>",
@@ -710,6 +726,9 @@ def _render_vector_explorer(
         with st.container(border=True):
             st.markdown("#### Known arrival vector · b")
             st.latex(r"\mathbf{b}=[b_A,b_B,b_C,b_D]^T")
+            st.latex(
+                rf"\mathbf{{b}}=[{', '.join(f'{value:.0f}' for value in arrivals)}]^T"
+            )
             st.write("Actual entered arrivals, in the same A–D order used by the equation system.")
             st.dataframe(
                 pd.DataFrame(
@@ -727,6 +746,9 @@ def _render_vector_explorer(
                 st.warning("No unique vector exists for the current system.")
             else:
                 st.write("Each x value includes outside arrivals and traffic routed in from other intersections.")
+                st.latex(
+                    rf"\mathbf{{x}}=[{', '.join(f'{value:.2f}' for value in solution)}]^T"
+                )
                 st.dataframe(
                     pd.DataFrame(
                         {
@@ -769,6 +791,39 @@ def _render_vector_explorer(
     )
 
 
+def _render_member1(
+    arrivals: list[float],
+    routes: list[tuple[str, str, float, float]],
+    solution: np.ndarray | None,
+    results: pd.DataFrame | None,
+    input_error: str | None = None,
+) -> None:
+    _page_header(
+        "PART 1 · MEMBER 1",
+        "Traffic Data & Vector Representation",
+        "Enter illustrative traffic counts, then inspect the same inputs and calculated flows as vectors.",
+    )
+    input_tab, vector_tab = st.tabs(["Traffic input", "Vector representation"])
+    with input_tab:
+        _section_header("TRAFFIC INPUT", "Edit arrivals, routes and road capacities")
+        _render_simulator(
+            arrivals,
+            routes,
+            solution,
+            results,
+            input_error=input_error,
+            include_header=False,
+        )
+    with vector_tab:
+        _section_header("VECTOR REPRESENTATION", "One ordered value for each intersection or road")
+        _render_vector_explorer(
+            np.asarray(arrivals, dtype=float),
+            solution,
+            results,
+            include_header=False,
+        )
+
+
 def _render_matrix_explorer(
     routing: np.ndarray,
     coefficients: np.ndarray,
@@ -776,9 +831,9 @@ def _render_matrix_explorer(
     routes: list[tuple[str, str, float, float]],
 ) -> None:
     _page_header(
-        "CONCEPT 02 · TABLES OF COEFFICIENTS",
-        "Matrix Explorer",
-        "Rows and columns label intersections. A matrix makes every road-to-road relationship visible at once.",
+        "PART 2 · MEMBER 2",
+        "Matrix Representation",
+        "Organize traffic by road and time period, then read the values as matrices and heatmaps.",
     )
     st.markdown(
         '<div class="math-callout"><strong>Dimensions matter.</strong> '
@@ -854,7 +909,8 @@ def _render_matrix_explorer(
     _section_header("ROADS × SCENARIOS", "A traffic measurement matrix")
     st.write(
         "Rows are directed roads; columns are the three named illustrative traffic periods. "
-        "Every cell is calculated by solving that period's conservation equations."
+        "Every cell is calculated by solving that period's conservation equations. "
+        f"Dimensions: {measurement_matrix.shape[0]} roads × {measurement_matrix.shape[1]} periods."
     )
     matrix, heatmap = st.columns([1, 1], gap="large")
     with matrix:
@@ -900,8 +956,8 @@ def _render_linear_solver(
     solution: np.ndarray | None,
 ) -> None:
     _page_header(
-        "CONCEPT 03 · CONSERVATION",
-        "Linear Equation Solver",
+        "PART 3 · MEMBER 3",
+        "System of Linear Equations",
         "Every intersection balances outside arrivals with traffic routed in from connected roads.",
     )
     st.markdown(
@@ -963,7 +1019,7 @@ def _render_linear_solver(
             )
     st.caption(
         f"Known vector b = [{', '.join(f'{value:.0f}' for value in arrivals)}] vehicles/hour. "
-        "Set those known arrivals on the Traffic Simulator page."
+        "Set those known arrivals in the Member 1 traffic input."
     )
 
     kind = classify_system(coefficients, arrivals)
@@ -1005,9 +1061,9 @@ def _render_gaussian_elimination(
     results: pd.DataFrame | None,
 ) -> None:
     _page_header(
-        "CONCEPT 04 · MANUAL ROW OPERATIONS",
-        "Gaussian Elimination",
-        "Reduce the actual traffic augmented matrix one row operation at a time, then back-substitute.",
+        "PART 4 · MEMBER 4",
+        "Gaussian Elimination & Results",
+        "Reduce the augmented traffic matrix one row operation at a time, then compare solved flows with road capacity.",
     )
     st.markdown(
         '<div class="math-callout"><strong>In simple terms.</strong> '
@@ -1025,7 +1081,7 @@ def _render_gaussian_elimination(
                 else "the system is underdetermined."
             )
         )
-        st.info("Adjust the arrival values or road routing shares in the Traffic Simulator.")
+        st.info("Adjust the arrival values or road routing shares in the Member 1 traffic input.")
         return
 
     st.markdown("#### Starting augmented matrix · [A | b]")
@@ -1100,6 +1156,30 @@ def _render_gaussian_elimination(
             + " vehicles/hour."
         )
         if results is not None:
+            st.markdown("#### Road flow compared with capacity")
+            road_results_table = results[
+                [
+                    "Road",
+                    "Flow (vehicles/hour)",
+                    "Capacity (vehicles/hour)",
+                    "Utilization (%)",
+                    "Congestion",
+                ]
+            ].round(1)
+            st.dataframe(
+                road_results_table,
+                hide_index=True,
+                height=350,
+                width="stretch",
+            )
+            st.caption(
+                "Capacity use = flow ÷ capacity. It is a capacity ratio, not physical density in vehicles/km."
+            )
+            most_congested = results.loc[results["Utilization (%)"].idxmax()]
+            st.info(
+                f"Most congested road: **{most_congested['Road']}** · "
+                f"{most_congested['Utilization (%)']:.1f}% of capacity used."
+            )
             st.markdown("#### Put the solution back on the road network")
             _plot_network(results, solution, "gaussian_solution_network", height=410)
 
@@ -1144,15 +1224,15 @@ def main() -> None:
         routing, coefficients, arrival_vector = build_system(arrivals, routes)
     except (ValueError, KeyError, TypeError) as error:
         st.error(f"Cannot calculate this traffic input: {error}")
-        if page == "Traffic Simulator":
+        if page == "Member 1":
             st.info("The routing table remains available below so you can correct the input.")
-            _render_simulator(arrivals, routes, None, None, str(error))
+            _render_member1(arrivals, routes, None, None, str(error))
         else:
-            st.warning("Open Traffic Simulator to fix the invalid routing share or capacity.")
+            st.warning("Open Part 1 · Member 1 to fix the invalid routing share or capacity.")
             st.button(
-                "Open Traffic Simulator",
+                "Open Part 1 · Member 1",
                 on_click=_go_to,
-                args=("Traffic Simulator",),
+                args=("Member 1",),
             )
         st.stop()
 
@@ -1173,15 +1253,13 @@ def main() -> None:
 
     if page == "Home":
         _render_home(arrivals, routing, solution, road_frame)
-    elif page == "Traffic Simulator":
-        _render_simulator(arrivals, routes, solution, road_frame)
-    elif page == "Vector Explorer":
-        _render_vector_explorer(arrival_vector, solution, road_frame)
-    elif page == "Matrix Explorer":
+    elif page == "Member 1":
+        _render_member1(arrivals, routes, solution, road_frame)
+    elif page == "Member 2":
         _render_matrix_explorer(routing, coefficients, solution, routes)
-    elif page == "Linear Equation Solver":
+    elif page == "Member 3":
         _render_linear_solver(routing, coefficients, arrival_vector, solution)
-    elif page == "Gaussian Elimination":
+    elif page == "Member 4":
         _render_gaussian_elimination(
             coefficients,
             arrival_vector,
